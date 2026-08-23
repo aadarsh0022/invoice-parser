@@ -1,13 +1,24 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
+import { UploadCloud, FileText, X, AlertCircle } from "lucide-react";
+import { PageHeader } from "@/components/PageHeader";
 
 export default function UploadPage() {
   const router = useRouter();
+  const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
+  const [dragActive, setDragActive] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  function onDrop(e: React.DragEvent) {
+    e.preventDefault();
+    setDragActive(false);
+    const dropped = e.dataTransfer.files?.[0];
+    if (dropped) setFile(dropped);
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -34,24 +45,65 @@ export default function UploadPage() {
 
   return (
     <div className="max-w-xl">
-      <h1 className="mb-6 text-2xl font-semibold text-slate-900">Upload invoice</h1>
+      <PageHeader title="Upload invoice" description="PDF, PNG, or JPEG - up to 10MB." />
 
-      <form onSubmit={handleSubmit} className="rounded-xl border border-slate-200 bg-white p-6">
-        <label className="mb-2 block text-sm font-medium text-slate-700">PDF or image</label>
-        <input
-          type="file"
-          accept="application/pdf,image/png,image/jpeg"
-          onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-          className="mb-4 block w-full text-sm text-slate-600 file:mr-4 file:rounded-md file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-sm file:font-medium file:text-brand-700 hover:file:bg-brand-100"
-        />
+      <form onSubmit={handleSubmit} className="card p-6">
+        {!file ? (
+          <label
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragActive(true);
+            }}
+            onDragLeave={() => setDragActive(false)}
+            onDrop={onDrop}
+            className={`flex cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed px-6 py-14 text-center transition-colors ${
+              dragActive ? "border-brand-400 bg-brand-50" : "border-border-strong hover:border-brand-300 hover:bg-slate-50"
+            }`}
+          >
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-brand-600">
+              <UploadCloud size={22} />
+            </div>
+            <div>
+              <p className="text-sm font-medium text-ink">Drop a file or click to browse</p>
+              <p className="mt-1 text-xs text-slate-400">PDF, PNG, or JPEG</p>
+            </div>
+            <input
+              ref={inputRef}
+              type="file"
+              accept="application/pdf,image/png,image/jpeg"
+              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+              className="hidden"
+            />
+          </label>
+        ) : (
+          <div className="flex items-center justify-between rounded-xl border border-border-strong bg-slate-50 px-4 py-3.5">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-100 text-brand-700">
+                <FileText size={17} />
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium text-ink">{file.name}</p>
+                <p className="text-xs text-slate-400">{(file.size / 1024 / 1024).toFixed(2)} MB</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setFile(null)}
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-400 hover:bg-slate-200 hover:text-slate-600"
+            >
+              <X size={15} />
+            </button>
+          </div>
+        )}
 
-        {error && <p className="mb-4 text-sm text-red-600">{error}</p>}
+        {error && (
+          <div className="mt-4 flex items-center gap-2 rounded-lg bg-danger-50 px-3 py-2.5 text-sm text-danger-700">
+            <AlertCircle size={15} className="shrink-0" />
+            {error}
+          </div>
+        )}
 
-        <button
-          type="submit"
-          disabled={!file || busy}
-          className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
-        >
+        <button type="submit" disabled={!file || busy} className="btn-primary mt-5 w-full">
           {busy ? "Uploading..." : "Upload & queue for processing"}
         </button>
       </form>

@@ -1,3 +1,5 @@
+import { homedir } from "os";
+import { join } from "path";
 import { LocalDiskStorageProvider } from "./providers/localDiskProvider";
 import { S3StorageProvider } from "./providers/s3Provider";
 import type { StorageProvider } from "./types";
@@ -16,5 +18,9 @@ export function getStorageProvider(): StorageProvider {
     return new S3StorageProvider({ bucket, region });
   }
 
-  return new LocalDiskStorageProvider(process.env.LOCAL_STORAGE_DIR ?? "./storage-local");
+  // Must be an absolute, process-independent path: the web app and the worker
+  // run as separate processes with different cwds, so a relative default like
+  // "./storage-local" would resolve to two different folders on disk.
+  const root = process.env.LOCAL_STORAGE_DIR || join(homedir(), ".invoice-parser-pro", "storage-local");
+  return new LocalDiskStorageProvider(root);
 }

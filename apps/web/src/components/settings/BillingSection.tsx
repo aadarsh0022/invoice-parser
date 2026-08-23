@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { CreditCard } from "lucide-react";
 
 export function BillingSection({
   plan,
@@ -36,24 +37,26 @@ export function BillingSection({
   }
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-6">
-      <h2 className="mb-4 text-sm font-medium text-slate-700">Billing</h2>
-      <p className="mb-4 text-sm text-slate-600">
-        Current plan: <span className="font-medium">{plan}</span>
-        {subscriptionStatus && <span className="text-slate-400"> ({subscriptionStatus})</span>}
-      </p>
+    <section className="card p-6">
+      <div className="mb-4 flex items-center gap-2 text-sm font-medium text-slate-700">
+        <CreditCard size={15} className="text-slate-400" /> Billing
+      </div>
+      <div className="mb-4 flex items-center gap-2">
+        <span className="badge bg-brand-50 text-brand-700">{plan}</span>
+        {subscriptionStatus && <span className="text-xs text-slate-400">{subscriptionStatus}</span>}
+      </div>
       <div className="flex gap-2">
         {plan === "FREE" ? (
           <>
             <button onClick={() => upgrade("STARTER")} disabled={loading} className="btn-primary">
               Upgrade to Starter
             </button>
-            <button onClick={() => upgrade("GROWTH")} disabled={loading} className="btn-primary">
+            <button onClick={() => upgrade("GROWTH")} disabled={loading} className="btn-secondary">
               Upgrade to Growth
             </button>
           </>
         ) : (
-          <button onClick={openPortal} disabled={loading} className="btn-primary">
+          <button onClick={openPortal} disabled={loading} className="btn-secondary">
             Manage subscription
           </button>
         )}

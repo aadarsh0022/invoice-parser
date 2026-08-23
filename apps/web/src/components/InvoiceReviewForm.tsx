@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { CheckCircle2, XCircle, Building2 } from "lucide-react";
 
 interface LineItem {
   id: string;
@@ -39,38 +40,39 @@ export function InvoiceReviewForm({ invoice, canReview }: { invoice: InvoiceData
     taxAmount: invoice.taxAmount ?? "",
     totalAmount: invoice.totalAmount ?? "",
   });
-  const [saving, setSaving] = useState(false);
+  const [saving, setSaving] = useState<"approve" | "reject" | null>(null);
 
   function update(field: keyof typeof fields, value: string) {
     setFields((prev) => ({ ...prev, [field]: value }));
   }
 
   async function submitDecision(decision: "approve" | "reject") {
-    setSaving(true);
+    setSaving(decision);
     await fetch(`/api/invoices/${invoice.id}/review`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ decision, fields }),
     });
-    setSaving(false);
+    setSaving(null);
     router.refresh();
   }
 
   const overallConfidence = invoice.confidenceScore ?? 0;
+  const confident = overallConfidence >= LOW_CONFIDENCE;
 
   return (
-    <div className="space-y-6">
-      <div className="rounded-xl border border-slate-200 bg-white p-6">
-        <div className="mb-4 flex items-center gap-3">
-          <span className="text-sm text-slate-500">Extraction confidence</span>
+    <div className="space-y-5">
+      <div className="card p-6">
+        <div className="mb-5 flex flex-wrap items-center gap-3">
           <span
-            className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-              overallConfidence >= LOW_CONFIDENCE ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"
-            }`}
+            className={`badge ${confident ? "bg-success-50 text-success-700" : "bg-warning-50 text-warning-700"}`}
           >
-            {Math.round(overallConfidence * 100)}%
+            {Math.round(overallConfidence * 100)}% confidence
           </span>
-          <span className="text-sm text-slate-500">Vendor: {invoice.vendor?.name ?? "Unknown"}</span>
+          <div className="flex items-center gap-1.5 text-sm text-slate-500">
+            <Building2 size={14} className="text-slate-400" />
+            {invoice.vendor?.name ?? "Unknown vendor"}
+          </div>
         </div>
 
         <div className="grid grid-cols-3 gap-4">
@@ -83,54 +85,51 @@ export function InvoiceReviewForm({ invoice, canReview }: { invoice: InvoiceData
         </div>
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-white">
-        <div className="border-b border-slate-200 px-5 py-3 text-sm font-medium text-slate-700">Line items</div>
+      <div className="card overflow-hidden">
+        <div className="border-b border-border px-5 py-3.5 text-sm font-medium text-slate-700">Line items</div>
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-slate-100 text-left text-xs uppercase text-slate-400">
-              <th className="px-5 py-2">Description</th>
-              <th className="px-5 py-2">Qty</th>
-              <th className="px-5 py-2">Unit price</th>
-              <th className="px-5 py-2">Amount</th>
-              <th className="px-5 py-2">Confidence</th>
+            <tr className="border-b border-border text-left text-xs font-medium uppercase tracking-wide text-slate-400">
+              <th className="px-5 py-2.5">Description</th>
+              <th className="px-5 py-2.5">Qty</th>
+              <th className="px-5 py-2.5">Unit price</th>
+              <th className="px-5 py-2.5">Amount</th>
+              <th className="px-5 py-2.5">Confidence</th>
             </tr>
           </thead>
           <tbody>
-            {invoice.lineItems.map((li) => (
-              <tr
-                key={li.id}
-                className={`border-b border-slate-50 ${
-                  (li.confidence ?? 1) < LOW_CONFIDENCE ? "bg-amber-50" : ""
-                }`}
-              >
-                <td className="px-5 py-3">{li.description}</td>
-                <td className="px-5 py-3">{li.quantity ?? "—"}</td>
-                <td className="px-5 py-3">{li.unitPrice ?? "—"}</td>
-                <td className="px-5 py-3">{li.amount ?? "—"}</td>
-                <td className="px-5 py-3">
-                  {li.confidence != null ? `${Math.round(li.confidence * 100)}%` : "—"}
+            {invoice.lineItems.map((li) => {
+              const lowConf = (li.confidence ?? 1) < LOW_CONFIDENCE;
+              return (
+                <tr key={li.id} className={`border-b border-border last:border-0 ${lowConf ? "bg-warning-50/50" : ""}`}>
+                  <td className="px-5 py-3">{li.description}</td>
+                  <td className="px-5 py-3 tabular-nums text-slate-600">{li.quantity ?? "—"}</td>
+                  <td className="px-5 py-3 tabular-nums text-slate-600">{li.unitPrice ?? "—"}</td>
+                  <td className="px-5 py-3 tabular-nums text-slate-700">{li.amount ?? "—"}</td>
+                  <td className="px-5 py-3 tabular-nums text-slate-500">
+                    {li.confidence != null ? `${Math.round(li.confidence * 100)}%` : "—"}
+                  </td>
+                </tr>
+              );
+            })}
+            {invoice.lineItems.length === 0 && (
+              <tr>
+                <td colSpan={5} className="px-5 py-8 text-center text-sm text-slate-400">
+                  No line items extracted.
                 </td>
               </tr>
-            ))}
+            )}
           </tbody>
         </table>
       </div>
 
       {canReview && invoice.status === "NEEDS_REVIEW" && (
         <div className="flex gap-3">
-          <button
-            onClick={() => submitDecision("approve")}
-            disabled={saving}
-            className="rounded-md bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-50"
-          >
-            Approve
+          <button onClick={() => submitDecision("approve")} disabled={saving !== null} className="btn-primary bg-success-500 hover:bg-success-700">
+            <CheckCircle2 size={15} /> {saving === "approve" ? "Approving..." : "Approve"}
           </button>
-          <button
-            onClick={() => submitDecision("reject")}
-            disabled={saving}
-            className="rounded-md bg-red-100 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-200 disabled:opacity-50"
-          >
-            Reject
+          <button onClick={() => submitDecision("reject")} disabled={saving !== null} className="btn-danger-ghost">
+            <XCircle size={15} /> {saving === "reject" ? "Rejecting..." : "Reject"}
           </button>
         </div>
       )}
@@ -151,13 +150,8 @@ function Field({
 }) {
   return (
     <div>
-      <label className="mb-1 block text-xs font-medium text-slate-500">{label}</label>
-      <input
-        type={type}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm focus:border-brand-500 focus:outline-none"
-      />
+      <label className="label">{label}</label>
+      <input type={type} value={value} onChange={(e) => onChange(e.target.value)} className="input" />
     </div>
   );
 }

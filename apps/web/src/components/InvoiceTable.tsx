@@ -7,7 +7,7 @@ interface Row {
   invoiceNumber: string | null;
   fileName: string;
   status: string;
-  totalAmount: string | number | null;
+  totalAmount: { toString(): string } | null;
   currency: string | null;
   confidenceScore: number | null;
   createdAt: Date;

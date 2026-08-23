@@ -1,5 +1,6 @@
 import { prisma } from "@invoice-parser/db";
 import { requireTenantContext } from "@/lib/tenant";
+import { PageHeader } from "@/components/PageHeader";
 import { WebhookSection } from "@/components/settings/WebhookSection";
 import { BillingSection } from "@/components/settings/BillingSection";
 import { IntegrationsSection } from "@/components/settings/IntegrationsSection";
@@ -14,15 +15,14 @@ export default async function SettingsPage() {
   ]);
 
   return (
-    <div className="max-w-3xl space-y-8">
-      <div>
-        <h1 className="mb-1 text-2xl font-semibold text-slate-900">Settings</h1>
-        <p className="text-sm text-slate-500">{org.name} - plan {org.plan}</p>
-      </div>
+    <div className="max-w-3xl">
+      <PageHeader title="Settings" description={`${org.name} · ${org.plan} plan`} />
 
-      <BillingSection plan={org.plan} subscriptionStatus={org.subscriptionStatus} />
-      <IntegrationsSection connected={Boolean(qboConnection)} />
-      <WebhookSection webhooks={webhooks} />
+      <div className="space-y-6">
+        <BillingSection plan={org.plan} subscriptionStatus={org.subscriptionStatus} />
+        <IntegrationsSection connected={Boolean(qboConnection)} />
+        <WebhookSection webhooks={webhooks} />
+      </div>
     </div>
   );
 }
