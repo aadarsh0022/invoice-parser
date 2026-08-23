@@ -99,6 +99,7 @@ model Invoice {
   organizationId String
 
   fileName       String
+  fileKey        String
   fileUrl        String
   fileSize       Int
   mimeType       String

@@ -9,12 +9,7 @@ interface DocumentAiConfig {
   credentialsPath?: string;
 }
 
-/**
- * Real Google Document AI implementation. Requires a GCP project with a
- * Document AI Invoice Parser processor and a service account key.
- * Wire up via env vars: GCP_PROJECT_ID, GCP_LOCATION, DOCAI_PROCESSOR_ID,
- * GOOGLE_APPLICATION_CREDENTIALS (path to the service account JSON).
- */
+// Requires GCP_PROJECT_ID, GCP_LOCATION, DOCAI_PROCESSOR_ID, GOOGLE_APPLICATION_CREDENTIALS.
 export class DocumentAiProvider implements OCRProvider {
   readonly name = "google-document-ai";
   private client: DocumentProcessorServiceClient;

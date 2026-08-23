@@ -26,9 +26,7 @@ export async function processInvoiceJob(data: InvoiceProcessingJobData): Promise
 
   try {
     const storage = getStorageProvider();
-    const fileBuffer = await storage.get(invoice.fileUrl.startsWith("/api/files/")
-      ? decodeURIComponent(invoice.fileUrl.replace("/api/files/", ""))
-      : invoice.fileUrl);
+    const fileBuffer = await storage.get(invoice.fileKey);
 
     const ocr = getOCRProvider();
     const extraction = await ocr.extract(fileBuffer, invoice.mimeType);

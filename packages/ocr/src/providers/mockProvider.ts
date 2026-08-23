@@ -1,18 +1,11 @@
 import type { ExtractedInvoiceData, OCRProvider } from "../types";
 
-/**
- * Deterministic-ish mock OCR provider used when no Document AI credentials
- * are configured. Lets the whole pipeline (queue -> extract -> confidence
- * routing -> review) run end to end without a GCP account. Swap to
- * DocumentAiProvider by setting OCR_PROVIDER=document-ai and the GCP_* /
- * DOCAI_* env vars.
- */
+// Used when OCR_PROVIDER isn't set to document-ai, so the pipeline runs without a GCP account.
 export class MockOCRProvider implements OCRProvider {
   readonly name = "mock";
 
   async extract(fileBuffer: Buffer, _mimeType: string): Promise<ExtractedInvoiceData> {
-    // Vary confidence based on file size so the demo shows both
-    // auto-approve and needs-review paths without any manual toggling.
+    // vary confidence by file size so both auto-approve and needs-review paths show up in the demo
     const seed = fileBuffer.length % 100;
     const documentConfidence = 0.6 + (seed / 100) * 0.39;
 

@@ -2,10 +2,7 @@ import { mkdir, readFile, rm, writeFile } from "fs/promises";
 import { dirname, join } from "path";
 import type { StorageProvider, UploadResult } from "../types";
 
-/**
- * Local filesystem storage for dev/demo use, so uploads work without an
- * AWS account. Set STORAGE_PROVIDER=s3 to switch to S3 in staging/prod.
- */
+// Set STORAGE_PROVIDER=s3 to switch to S3 in staging/prod.
 export class LocalDiskStorageProvider implements StorageProvider {
   readonly name = "local-disk";
   private rootDir: string;
