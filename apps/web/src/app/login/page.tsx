@@ -62,7 +62,7 @@ export default async function LoginPage({
           </button>
         </form>
         <p className="mt-4 text-xs text-slate-400">
-          Demo credentials pre-filled. Seed with <code>npm run db:seed -w modules/db</code>.
+          Demo credentials pre-filled. Seed with <code>npm run db:seed</code>.
         </p>
       </div>
     </div>

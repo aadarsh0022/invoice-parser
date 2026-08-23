@@ -32,7 +32,7 @@ docker compose up -d          # postgres + redis
 npm install
 npm run db:generate
 npm run db:migrate
-npm run db:seed -w modules/db   # creates demo org + owner@demo.co / password123
+npm run db:seed   # creates demo org + owner@demo.co / password123
 
 npm run dev        # Next.js app on :3000
 npm run worker      # BullMQ worker, separate terminal
