@@ -2,7 +2,7 @@
   "name": "@invoice-parser/worker",
   "private": true,
   "version": "0.1.0",
-  "main": "src/index.ts",
+  "main": "src/lib.ts",
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "start": "tsx src/index.ts"
