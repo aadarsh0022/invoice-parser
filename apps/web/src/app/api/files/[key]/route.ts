@@ -10,7 +10,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ key
 
   try {
     const buffer = await storage.get(decodeURIComponent(key));
-    return new NextResponse(buffer, {
+    return new NextResponse(new Uint8Array(buffer), {
       headers: { "Content-Type": "application/octet-stream" },
     });
   } catch {

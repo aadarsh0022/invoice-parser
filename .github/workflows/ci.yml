@@ -38,6 +38,6 @@ jobs:
 
       - run: npm ci
       - run: npm run db:generate
-      - run: npx prisma migrate deploy --schema packages/db/prisma/schema.prisma
+      - run: npx prisma migrate deploy --schema modules/db/prisma/schema.prisma
       - run: npm run test
       - run: npm run build

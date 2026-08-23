@@ -4,15 +4,16 @@
   "version": "0.1.0",
   "workspaces": [
     "apps/*",
-    "packages/*"
+    "modules/*"
   ],
   "scripts": {
     "dev": "npm run dev --workspace=apps/web",
     "worker": "npm run dev --workspace=@invoice-parser/worker",
-    "build": "npm run build --workspace=packages/db && npm run build --workspace=apps/web",
-    "db:generate": "npm run generate --workspace=packages/db",
-    "db:migrate": "npm run migrate --workspace=packages/db",
-    "db:studio": "npm run studio --workspace=packages/db",
+    "build": "npm run db:generate && npm run build --workspace=apps/web",
+    "db:generate": "npm run generate --workspace=modules/db",
+    "db:migrate": "npm run migrate --workspace=modules/db",
+    "db:studio": "npm run studio --workspace=modules/db",
+    "db:seed": "npm run seed --workspace=modules/db",
     "lint": "npm run lint --workspace=apps/web",
     "test": "npm run test --workspaces --if-present"
   },

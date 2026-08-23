@@ -8,11 +8,11 @@ queue, and approved invoices can push out to QuickBooks and fire webhooks.
 
 ```
 apps/web           Next.js 16 app - auth, dashboard, review UI, settings
-packages/db         Prisma schema (multi-tenant: org -> memberships -> invoices)
-packages/worker      BullMQ job processor - OCR extraction, confidence routing
-packages/ocr         OCR provider abstraction (mock provider + Google Document AI)
-packages/storage     File storage abstraction (local disk for dev, S3 for prod)
-packages/integrations  Webhooks (HMAC-signed), Stripe billing, QuickBooks OAuth
+modules/db         Prisma schema (multi-tenant: org -> memberships -> invoices)
+modules/worker      BullMQ job processor - OCR extraction, confidence routing
+modules/ocr         OCR provider abstraction (mock provider + Google Document AI)
+modules/storage     File storage abstraction (local disk for dev, S3 for prod)
+modules/integrations  Webhooks (HMAC-signed), Stripe billing, QuickBooks OAuth
 ```
 
 Upload flow: file lands in storage -> job queued in Redis -> worker calls the
@@ -32,7 +32,7 @@ docker compose up -d          # postgres + redis
 npm install
 npm run db:generate
 npm run db:migrate
-npm run db:seed -w packages/db   # creates demo org + owner@demo.co / password123
+npm run db:seed -w modules/db   # creates demo org + owner@demo.co / password123
 
 npm run dev        # Next.js app on :3000
 npm run worker      # BullMQ worker, separate terminal

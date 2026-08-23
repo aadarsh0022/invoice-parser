@@ -52,7 +52,7 @@ export default async function AnalyticsPage() {
             {topVendors.map((v) => (
               <li key={v.vendorId} className="flex justify-between text-sm">
                 <span className="text-slate-600">{nameById.get(v.vendorId!) ?? "Unknown"}</span>
-                <span className="font-medium text-slate-900">${v._sum.totalAmount}</span>
+                <span className="font-medium text-slate-900">${v._sum.totalAmount?.toString()}</span>
               </li>
             ))}
           </ul>
