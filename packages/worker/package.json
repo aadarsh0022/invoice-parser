@@ -1,0 +1,22 @@
+{
+  "name": "@invoice-parser/worker",
+  "private": true,
+  "version": "0.1.0",
+  "main": "src/index.ts",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts"
+  },
+  "dependencies": {
+    "@invoice-parser/db": "*",
+    "@invoice-parser/ocr": "*",
+    "@invoice-parser/storage": "*",
+    "@invoice-parser/integrations": "*",
+    "bullmq": "^5.13.2",
+    "ioredis": "^5.4.1"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.1",
+    "typescript": "^5.6.2"
+  }
+}
