@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, XCircle, Building2, Loader2, AlertTriangle, RotateCcw } from "lucide-react";
+import { RawDataPanel } from "./RawDataPanel";
 
 interface LineItem {
   id: string;
@@ -27,6 +28,7 @@ interface InvoiceData {
   totalAmount: string | null;
   vendor: { name: string } | null;
   lineItems: LineItem[];
+  rawExtractionJson: unknown;
 }
 
 const LOW_CONFIDENCE = 0.85;
@@ -81,6 +83,11 @@ export function InvoiceReviewForm({ invoice, canReview }: { invoice: InvoiceData
           <button onClick={reprocess} disabled={reprocessing} className="btn-secondary mt-2">
             <RotateCcw size={14} /> {reprocessing ? "Reprocessing..." : "Reprocess"}
           </button>
+        )}
+        {invoice.rawExtractionJson != null && (
+          <div className="mt-4 w-full max-w-md text-left">
+            <RawDataPanel data={invoice.rawExtractionJson} />
+          </div>
         )}
       </div>
     );
@@ -193,6 +200,8 @@ function ReviewedInvoice({
           </tbody>
         </table>
       </div>
+
+      <RawDataPanel data={invoice.rawExtractionJson} />
 
       <div className="flex items-center justify-between">
         {canReview && invoice.status === "NEEDS_REVIEW" ? (
