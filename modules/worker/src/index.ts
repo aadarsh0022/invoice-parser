@@ -1,3 +1,4 @@
+import "./loadEnv";
 import { Worker, type Job } from "bullmq";
 import { getRedisConnection, INVOICE_PROCESSING_QUEUE, type InvoiceProcessingJobData } from "./queue";
 import { processInvoiceJob } from "./processInvoice";

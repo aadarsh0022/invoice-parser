@@ -65,41 +65,50 @@ export class OllamaVisionProvider implements OCRProvider {
     }
 
     const body = (await res.json()) as { response: string };
-    const parsed = JSON.parse(body.response) as {
-      vendorName: string | null;
-      vendorTaxId: string | null;
-      invoiceNumber: string | null;
-      invoiceDate: string | null;
-      dueDate: string | null;
-      currency: string | null;
-      subtotal: number | null;
-      taxAmount: number | null;
-      totalAmount: number | null;
-      lineItems: Array<{ description: string; quantity: number | null; unitPrice: number | null; amount: number | null }>;
-      confidence: number;
-    };
+    // Small local models frequently don't honor the prompted types exactly -
+    // "" or "N/A" instead of null for a missing number is common. Coerce
+    // defensively rather than trusting the schema, since this gets written
+    // straight into Postgres Decimal columns downstream.
+    const parsed = JSON.parse(body.response) as Record<string, unknown>;
 
-    const lineItems: ExtractedLineItem[] = (parsed.lineItems ?? []).map((li) => ({
-      description: li.description,
-      quantity: li.quantity ?? undefined,
-      unitPrice: li.unitPrice ?? undefined,
-      amount: li.amount ?? undefined,
-      confidence: parsed.confidence,
+    const rawLineItems = Array.isArray(parsed.lineItems) ? parsed.lineItems : [];
+    const confidence = toNumber(parsed.confidence) ?? 0;
+
+    const lineItems: ExtractedLineItem[] = rawLineItems.map((li: Record<string, unknown>) => ({
+      description: toText(li.description) ?? "Unknown item",
+      quantity: toNumber(li.quantity),
+      unitPrice: toNumber(li.unitPrice),
+      amount: toNumber(li.amount),
+      confidence,
     }));
 
     return {
-      vendorName: parsed.vendorName ?? undefined,
-      vendorTaxId: parsed.vendorTaxId ?? undefined,
-      invoiceNumber: parsed.invoiceNumber ?? undefined,
-      invoiceDate: parsed.invoiceDate ?? undefined,
-      dueDate: parsed.dueDate ?? undefined,
-      currency: parsed.currency ?? undefined,
-      subtotal: parsed.subtotal ?? undefined,
-      taxAmount: parsed.taxAmount ?? undefined,
-      totalAmount: parsed.totalAmount ?? undefined,
+      vendorName: toText(parsed.vendorName),
+      vendorTaxId: toText(parsed.vendorTaxId),
+      invoiceNumber: toText(parsed.invoiceNumber),
+      invoiceDate: toText(parsed.invoiceDate),
+      dueDate: toText(parsed.dueDate),
+      currency: toText(parsed.currency),
+      subtotal: toNumber(parsed.subtotal),
+      taxAmount: toNumber(parsed.taxAmount),
+      totalAmount: toNumber(parsed.totalAmount),
       lineItems,
-      documentConfidence: parsed.confidence,
+      documentConfidence: confidence,
       raw: parsed,
     };
   }
+}
+
+function toNumber(value: unknown): number | undefined {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && value.trim() !== "") {
+    const n = Number(value.replace(/[^0-9.-]/g, ""));
+    return Number.isFinite(n) ? n : undefined;
+  }
+  return undefined;
+}
+
+function toText(value: unknown): string | undefined {
+  if (typeof value === "string" && value.trim() !== "") return value.trim();
+  return undefined;
 }

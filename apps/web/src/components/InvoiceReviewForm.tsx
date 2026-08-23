@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, XCircle, Building2 } from "lucide-react";
+import { CheckCircle2, XCircle, Building2, Loader2, AlertTriangle, RotateCcw } from "lucide-react";
 
 interface LineItem {
   id: string;
@@ -16,6 +16,7 @@ interface LineItem {
 interface InvoiceData {
   id: string;
   status: string;
+  errorMessage: string | null;
   confidenceScore: number | null;
   invoiceNumber: string | null;
   invoiceDate: string | null;
@@ -29,8 +30,78 @@ interface InvoiceData {
 }
 
 const LOW_CONFIDENCE = 0.85;
+const PENDING_STATUSES = new Set(["QUEUED", "PROCESSING"]);
 
 export function InvoiceReviewForm({ invoice, canReview }: { invoice: InvoiceData; canReview: boolean }) {
+  const router = useRouter();
+  const [reprocessing, setReprocessing] = useState(false);
+
+  const pending = PENDING_STATUSES.has(invoice.status);
+
+  useEffect(() => {
+    if (!pending) return;
+    const interval = setInterval(() => router.refresh(), 2500);
+    return () => clearInterval(interval);
+  }, [pending, router]);
+
+  async function reprocess() {
+    setReprocessing(true);
+    await fetch(`/api/invoices/${invoice.id}/reprocess`, { method: "POST" });
+    setReprocessing(false);
+    router.refresh();
+  }
+
+  if (pending) {
+    return (
+      <div className="card flex flex-col items-center justify-center gap-3 py-16 text-center">
+        <Loader2 size={22} className="animate-spin text-brand-500" />
+        <div>
+          <p className="text-sm font-medium text-ink">
+            {invoice.status === "QUEUED" ? "Queued for processing..." : "Extracting invoice data..."}
+          </p>
+          <p className="mt-1 text-xs text-slate-400">This updates automatically - no need to reload.</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (invoice.status === "FAILED") {
+    return (
+      <div className="card flex flex-col items-center justify-center gap-3 py-16 text-center">
+        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-danger-50 text-danger-700">
+          <AlertTriangle size={20} />
+        </div>
+        <div>
+          <p className="text-sm font-medium text-ink">Processing failed</p>
+          {invoice.errorMessage && (
+            <p className="mx-auto mt-1 max-w-md text-xs text-slate-400">{invoice.errorMessage}</p>
+          )}
+        </div>
+        {canReview && (
+          <button onClick={reprocess} disabled={reprocessing} className="btn-secondary mt-2">
+            <RotateCcw size={14} /> {reprocessing ? "Reprocessing..." : "Reprocess"}
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <ReviewedInvoice invoice={invoice} canReview={canReview} onReprocess={reprocess} reprocessing={reprocessing} />
+  );
+}
+
+function ReviewedInvoice({
+  invoice,
+  canReview,
+  onReprocess,
+  reprocessing,
+}: {
+  invoice: InvoiceData;
+  canReview: boolean;
+  onReprocess: () => void;
+  reprocessing: boolean;
+}) {
   const router = useRouter();
   const [fields, setFields] = useState({
     invoiceNumber: invoice.invoiceNumber ?? "",
@@ -123,16 +194,25 @@ export function InvoiceReviewForm({ invoice, canReview }: { invoice: InvoiceData
         </table>
       </div>
 
-      {canReview && invoice.status === "NEEDS_REVIEW" && (
-        <div className="flex gap-3">
-          <button onClick={() => submitDecision("approve")} disabled={saving !== null} className="btn-primary bg-success-500 hover:bg-success-700">
-            <CheckCircle2 size={15} /> {saving === "approve" ? "Approving..." : "Approve"}
+      <div className="flex items-center justify-between">
+        {canReview && invoice.status === "NEEDS_REVIEW" ? (
+          <div className="flex gap-3">
+            <button onClick={() => submitDecision("approve")} disabled={saving !== null} className="btn-primary bg-success-500 hover:bg-success-700">
+              <CheckCircle2 size={15} /> {saving === "approve" ? "Approving..." : "Approve"}
+            </button>
+            <button onClick={() => submitDecision("reject")} disabled={saving !== null} className="btn-danger-ghost">
+              <XCircle size={15} /> {saving === "reject" ? "Rejecting..." : "Reject"}
+            </button>
+          </div>
+        ) : (
+          <div />
+        )}
+        {canReview && (invoice.status === "NEEDS_REVIEW" || invoice.status === "REJECTED") && (
+          <button onClick={onReprocess} disabled={reprocessing} className="btn-secondary text-sm">
+            <RotateCcw size={14} /> {reprocessing ? "Reprocessing..." : "Reprocess"}
           </button>
-          <button onClick={() => submitDecision("reject")} disabled={saving !== null} className="btn-danger-ghost">
-            <XCircle size={15} /> {saving === "reject" ? "Rejecting..." : "Reject"}
-          </button>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

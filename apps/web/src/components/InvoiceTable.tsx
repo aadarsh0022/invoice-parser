@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { FileText, Inbox } from "lucide-react";
 import { StatusBadge } from "./StatusBadge";
+import { ReprocessButton } from "./ReprocessButton";
 
 interface Row {
   id: string;
@@ -37,6 +38,7 @@ export function InvoiceTable({ invoices, emptyHint }: { invoices: Row[]; emptyHi
             <th className="px-5 py-3">Total</th>
             <th className="px-5 py-3">Confidence</th>
             <th className="px-5 py-3">Uploaded</th>
+            <th className="px-5 py-3" />
           </tr>
         </thead>
         <tbody>
@@ -45,7 +47,7 @@ export function InvoiceTable({ invoices, emptyHint }: { invoices: Row[]; emptyHi
               <td className="px-5 py-3.5">
                 <Link href={`/invoices/${inv.id}`} className="flex items-center gap-2 font-medium text-brand-700 hover:text-brand-800">
                   <FileText size={15} className="shrink-0 text-slate-300" />
-                  {inv.invoiceNumber ?? inv.fileName}
+                  {inv.invoiceNumber || inv.fileName}
                 </Link>
               </td>
               <td className="px-5 py-3.5 text-slate-600">{inv.vendor?.name ?? "—"}</td>
@@ -59,6 +61,9 @@ export function InvoiceTable({ invoices, emptyHint }: { invoices: Row[]; emptyHi
                 {inv.confidenceScore != null ? `${Math.round(inv.confidenceScore * 100)}%` : "—"}
               </td>
               <td className="px-5 py-3.5 text-slate-400">{inv.createdAt.toLocaleDateString()}</td>
+              <td className="px-5 py-3.5 text-right">
+                {(inv.status === "FAILED" || inv.status === "REJECTED") && <ReprocessButton invoiceId={inv.id} />}
+              </td>
             </tr>
           ))}
         </tbody>

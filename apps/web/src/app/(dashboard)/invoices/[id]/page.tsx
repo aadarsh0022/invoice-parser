@@ -26,7 +26,7 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
       <div className="mb-6 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <h1 className="text-2xl font-semibold tracking-tight text-ink">
-            {invoice.invoiceNumber ?? invoice.fileName}
+            {invoice.invoiceNumber || invoice.fileName}
           </h1>
           <StatusBadge status={invoice.status} />
         </div>
