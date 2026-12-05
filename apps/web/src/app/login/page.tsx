@@ -15,6 +15,9 @@ async function loginAction(formData: FormData) {
   redirect("/dashboard");
 }
 
+// Demo credentials are only pre-filled in development, never on a deployed site.
+const DEMO = process.env.NODE_ENV !== "production";
+
 export default async function LoginPage({
   searchParams,
 }: {
@@ -39,18 +42,18 @@ export default async function LoginPage({
           {error && (
             <div className="mb-5 flex items-center gap-2 rounded-lg bg-danger-50 px-3 py-2.5 text-sm text-danger-700">
               <AlertCircle size={15} className="shrink-0" />
-              Invalid email or password.
+              Invalid email or password, or too many attempts. Try again shortly.
             </div>
           )}
 
           <form action={loginAction} className="space-y-4">
             <div>
               <label className="label">Email</label>
-              <input name="email" type="email" required defaultValue="owner@demo.co" className="input" />
+              <input name="email" type="email" required defaultValue={DEMO ? "owner@demo.co" : undefined} autoComplete="email" className="input" />
             </div>
             <div>
               <label className="label">Password</label>
-              <input name="password" type="password" required defaultValue="password123" className="input" />
+              <input name="password" type="password" required defaultValue={DEMO ? "password123" : undefined} autoComplete="current-password" className="input" />
             </div>
             <button type="submit" className="btn-primary w-full">
               Sign in
@@ -58,9 +61,11 @@ export default async function LoginPage({
           </form>
         </div>
 
-        <p className="mt-5 text-center text-xs text-slate-400">
-          Demo credentials pre-filled. Seed with <code className="rounded bg-slate-100 px-1 py-0.5">npm run db:seed</code>.
-        </p>
+        {DEMO && (
+          <p className="mt-5 text-center text-xs text-slate-400">
+            Demo credentials pre-filled. Seed with <code className="rounded bg-slate-100 px-1 py-0.5">npm run db:seed</code>.
+          </p>
+        )}
       </div>
     </div>
   );

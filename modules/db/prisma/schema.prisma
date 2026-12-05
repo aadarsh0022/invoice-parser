@@ -121,6 +121,8 @@ model Invoice {
 
   status         InvoiceStatus @default(QUEUED)
   confidenceScore Float?
+  /// Why the invoice was routed to a human (totals mismatch, duplicate, ...). Empty when clean.
+  reviewReasons  String[]      @default([])
   rawExtractionJson Json?
   errorMessage   String?
 
@@ -146,6 +148,7 @@ model Invoice {
   @@index([organizationId, status])
   @@index([organizationId, vendorId])
   @@index([organizationId, invoiceDate])
+  @@index([organizationId, vendorId, invoiceNumber])
 }
 
 model InvoiceLineItem {

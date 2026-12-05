@@ -9,11 +9,21 @@ export function getRedisConnection() {
   });
 }
 
+let _shared: IORedis | null = null;
+
+/** One long-lived connection for app-side commands (rate limiting etc.). */
+export function getSharedRedis(): IORedis {
+  if (!_shared) {
+    _shared = getRedisConnection();
+  }
+  return _shared;
+}
+
 let _queue: Queue | null = null;
 
 export function getInvoiceQueue(): Queue {
   if (!_queue) {
-    _queue = new Queue(INVOICE_PROCESSING_QUEUE, { connection: getRedisConnection() });
+    _queue = new Queue(INVOICE_PROCESSING_QUEUE, { connection: getSharedRedis() });
   }
   return _queue;
 }

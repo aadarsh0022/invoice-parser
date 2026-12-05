@@ -1,5 +1,5 @@
 import { mkdir, readFile, rm, writeFile } from "fs/promises";
-import { dirname, join } from "path";
+import { dirname, isAbsolute, relative, resolve } from "path";
 import type { StorageProvider, UploadResult } from "../types";
 
 // Set STORAGE_PROVIDER=s3 to switch to S3 in staging/prod.
@@ -8,11 +8,20 @@ export class LocalDiskStorageProvider implements StorageProvider {
   private rootDir: string;
 
   constructor(rootDir: string) {
-    this.rootDir = rootDir;
+    this.rootDir = resolve(rootDir);
   }
 
+  /** Resolves a key inside the storage root; refuses anything that escapes it (e.g. "../"). */
   private pathFor(key: string): string {
-    return join(this.rootDir, key);
+    if (!key || key.includes(String.fromCharCode(0))) {
+      throw new Error("Invalid storage key");
+    }
+    const filePath = resolve(this.rootDir, key);
+    const rel = relative(this.rootDir, filePath);
+    if (!rel || rel.startsWith("..") || isAbsolute(rel)) {
+      throw new Error("Invalid storage key");
+    }
+    return filePath;
   }
 
   async put(key: string, data: Buffer, _contentType: string): Promise<UploadResult> {

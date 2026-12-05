@@ -64,12 +64,12 @@ export class DocumentAiProvider implements OCRProvider {
       confidences.length > 0 ? confidences.reduce((a, b) => a + b, 0) / confidences.length : 0;
 
     return {
-      vendorName: getEntity("supplier_name")?.mentionText,
-      vendorTaxId: getEntity("supplier_tax_id")?.mentionText,
-      invoiceNumber: getEntity("invoice_id")?.mentionText,
-      invoiceDate: getEntity("invoice_date")?.normalizedValue?.text,
-      dueDate: getEntity("due_date")?.normalizedValue?.text,
-      currency: getEntity("currency")?.mentionText,
+      vendorName: getEntity("supplier_name")?.mentionText ?? undefined,
+      vendorTaxId: getEntity("supplier_tax_id")?.mentionText ?? undefined,
+      invoiceNumber: getEntity("invoice_id")?.mentionText ?? undefined,
+      invoiceDate: getEntity("invoice_date")?.normalizedValue?.text ?? undefined,
+      dueDate: getEntity("due_date")?.normalizedValue?.text ?? undefined,
+      currency: getEntity("currency")?.mentionText ?? undefined,
       subtotal: getNumber("net_amount"),
       taxAmount: getNumber("total_tax_amount"),
       totalAmount: getNumber("total_amount"),

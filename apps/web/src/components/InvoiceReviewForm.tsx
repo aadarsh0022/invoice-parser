@@ -5,6 +5,20 @@ import { useRouter } from "next/navigation";
 import { CheckCircle2, XCircle, Building2, Loader2, AlertTriangle, RotateCcw } from "lucide-react";
 import { RawDataPanel } from "./RawDataPanel";
 
+// Mirrors REVIEW_REASON_LABELS in modules/worker/src/checks.ts.
+const REVIEW_REASON_LABELS: Record<string, string> = {
+  missing_total: "No total amount was found",
+  missing_invoice_number: "No invoice number was found",
+  missing_vendor: "The vendor could not be identified",
+  totals_mismatch: "Subtotal plus tax does not equal the total",
+  line_items_mismatch: "Line items do not add up to the subtotal",
+  invalid_date: "A date could not be read",
+  due_before_issue: "Due date is before the invoice date",
+  duplicate_invoice: "Same vendor and invoice number as an existing invoice",
+  unusual_amount: "Total is far above this vendor's usual amount",
+  low_confidence: "Extraction confidence is below the auto-approve threshold",
+};
+
 interface LineItem {
   id: string;
   description: string;
@@ -19,6 +33,7 @@ interface InvoiceData {
   status: string;
   errorMessage: string | null;
   confidenceScore: number | null;
+  reviewReasons?: string[];
   invoiceNumber: string | null;
   invoiceDate: string | null;
   dueDate: string | null;
@@ -37,6 +52,7 @@ const PENDING_STATUSES = new Set(["QUEUED", "PROCESSING"]);
 export function InvoiceReviewForm({ invoice, canReview }: { invoice: InvoiceData; canReview: boolean }) {
   const router = useRouter();
   const [reprocessing, setReprocessing] = useState(false);
+  const [reprocessError, setReprocessError] = useState<string | null>(null);
 
   const pending = PENDING_STATUSES.has(invoice.status);
 
@@ -48,9 +64,19 @@ export function InvoiceReviewForm({ invoice, canReview }: { invoice: InvoiceData
 
   async function reprocess() {
     setReprocessing(true);
-    await fetch(`/api/invoices/${invoice.id}/reprocess`, { method: "POST" });
-    setReprocessing(false);
-    router.refresh();
+    setReprocessError(null);
+    try {
+      const res = await fetch(`/api/invoices/${invoice.id}/reprocess`, { method: "POST" });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        setReprocessError(body.error ?? "Could not reprocess this invoice");
+      }
+    } catch {
+      setReprocessError("Network error. Try again.");
+    } finally {
+      setReprocessing(false);
+      router.refresh();
+    }
   }
 
   if (pending) {
@@ -84,6 +110,7 @@ export function InvoiceReviewForm({ invoice, canReview }: { invoice: InvoiceData
             <RotateCcw size={14} /> {reprocessing ? "Reprocessing..." : "Reprocess"}
           </button>
         )}
+        {reprocessError && <p className="text-sm text-danger-700">{reprocessError}</p>}
         {invoice.rawExtractionJson != null && (
           <div className="mt-4 w-full max-w-md text-left">
             <RawDataPanel data={invoice.rawExtractionJson} />
@@ -94,7 +121,13 @@ export function InvoiceReviewForm({ invoice, canReview }: { invoice: InvoiceData
   }
 
   return (
-    <ReviewedInvoice invoice={invoice} canReview={canReview} onReprocess={reprocess} reprocessing={reprocessing} />
+    <ReviewedInvoice
+      invoice={invoice}
+      canReview={canReview}
+      onReprocess={reprocess}
+      reprocessing={reprocessing}
+      reprocessError={reprocessError}
+    />
   );
 }
 
@@ -103,11 +136,13 @@ function ReviewedInvoice({
   canReview,
   onReprocess,
   reprocessing,
+  reprocessError,
 }: {
   invoice: InvoiceData;
   canReview: boolean;
   onReprocess: () => void;
   reprocessing: boolean;
+  reprocessError: string | null;
 }) {
   const router = useRouter();
   const [fields, setFields] = useState({
@@ -119,6 +154,7 @@ function ReviewedInvoice({
     totalAmount: invoice.totalAmount ?? "",
   });
   const [saving, setSaving] = useState<"approve" | "reject" | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   function update(field: keyof typeof fields, value: string) {
     setFields((prev) => ({ ...prev, [field]: value }));
@@ -126,14 +162,26 @@ function ReviewedInvoice({
 
   async function submitDecision(decision: "approve" | "reject") {
     setSaving(decision);
-    await fetch(`/api/invoices/${invoice.id}/review`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ decision, fields }),
-    });
-    setSaving(null);
-    router.refresh();
+    setError(null);
+    try {
+      const res = await fetch(`/api/invoices/${invoice.id}/review`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ decision, fields }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        setError(body.error ?? "Could not save the review");
+      }
+      router.refresh();
+    } catch {
+      setError("Network error. Your review was not saved.");
+    } finally {
+      setSaving(null);
+    }
   }
+
+  const reasons = (invoice.reviewReasons ?? []).filter((r) => r !== "low_confidence");
 
   const overallConfidence = invoice.confidenceScore ?? 0;
   const confident = overallConfidence >= LOW_CONFIDENCE;
@@ -153,7 +201,20 @@ function ReviewedInvoice({
           </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-4">
+        {invoice.status === "NEEDS_REVIEW" && reasons.length > 0 && (
+          <div className="mb-5 rounded-lg bg-warning-50 px-3.5 py-3">
+            <p className="flex items-center gap-1.5 text-sm font-medium text-warning-700">
+              <AlertTriangle size={14} /> Check before approving
+            </p>
+            <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-xs text-slate-600">
+              {reasons.map((r) => (
+                <li key={r}>{REVIEW_REASON_LABELS[r] ?? r}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <Field label="Invoice number" value={fields.invoiceNumber} onChange={(v) => update("invoiceNumber", v)} />
           <Field label="Invoice date" type="date" value={fields.invoiceDate} onChange={(v) => update("invoiceDate", v)} />
           <Field label="Due date" type="date" value={fields.dueDate} onChange={(v) => update("dueDate", v)} />
@@ -202,6 +263,12 @@ function ReviewedInvoice({
       </div>
 
       <RawDataPanel data={invoice.rawExtractionJson} />
+
+      {(error || reprocessError) && (
+        <p className="flex items-center gap-1.5 text-sm text-danger-700">
+          <AlertTriangle size={14} /> {error ?? reprocessError}
+        </p>
+      )}
 
       <div className="flex items-center justify-between">
         {canReview && invoice.status === "NEEDS_REVIEW" ? (

@@ -1,19 +1,30 @@
-import { NextRequest, NextResponse } from "next/server";
-import { getStorageProvider } from "@invoice-parser/storage";
+import { NextResponse } from "next/server";
+import { prisma } from "@invoice-parser/db";
 import { requireTenantContext } from "@/lib/tenant";
+import { route } from "@/lib/http";
+import { serveInvoiceFile } from "@/lib/serve-file";
 
-export async function GET(_req: NextRequest, { params }: { params: Promise<{ key: string }> }) {
-  await requireTenantContext();
+// Kept so file URLs saved before /api/invoices/[id]/file existed still work.
+// The key is only honoured if it belongs to an invoice in the caller's own
+// organization, so one tenant can never read another tenant's files.
+export const GET = route(async (_req: Request, { params }: { params: Promise<{ key: string }> }) => {
+  const ctx = await requireTenantContext();
+  const { key: rawKey } = await params;
 
-  const { key } = await params;
-  const storage = getStorageProvider();
-
+  let key = rawKey;
   try {
-    const buffer = await storage.get(decodeURIComponent(key));
-    return new NextResponse(new Uint8Array(buffer), {
-      headers: { "Content-Type": "application/octet-stream" },
-    });
+    key = decodeURIComponent(rawKey);
   } catch {
+    // already decoded
+  }
+
+  const invoice = await prisma.invoice.findFirst({
+    where: { organizationId: ctx.organizationId, fileKey: key },
+    select: { fileKey: true, fileName: true, mimeType: true },
+  });
+  if (!invoice) {
     return NextResponse.json({ error: "File not found" }, { status: 404 });
   }
-}
+
+  return serveInvoiceFile(invoice);
+});

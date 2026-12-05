@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { ExternalLink, ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { prisma } from "@invoice-parser/db";
-import { requireTenantContext } from "@/lib/tenant";
+import { requireTenantContext, hasRole } from "@/lib/tenant";
 import { InvoiceReviewForm } from "@/components/InvoiceReviewForm";
 import { StatusBadge } from "@/components/StatusBadge";
 
@@ -31,7 +31,7 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
           <StatusBadge status={invoice.status} />
         </div>
         <a
-          href={invoice.fileUrl}
+          href={`/api/invoices/${invoice.id}/file`}
           target="_blank"
           rel="noreferrer"
           className="btn-secondary text-sm"
@@ -40,7 +40,7 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
         </a>
       </div>
 
-      <InvoiceReviewForm invoice={JSON.parse(JSON.stringify(invoice))} canReview={ctx.role !== "VIEWER"} />
+      <InvoiceReviewForm invoice={JSON.parse(JSON.stringify(invoice))} canReview={hasRole(ctx, "REVIEWER")} />
     </div>
   );
 }

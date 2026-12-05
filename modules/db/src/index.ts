@@ -12,6 +12,7 @@ if (process.env.NODE_ENV !== "production") {
 }
 
 export {
+  Prisma,
   PrismaClient,
   MembershipRole,
   PlanTier,

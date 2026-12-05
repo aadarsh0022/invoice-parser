@@ -1,9 +1,10 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { prisma } from "@invoice-parser/db";
 import { createBillingPortalSession } from "@invoice-parser/integrations";
 import { requireTenantContext, requireRole } from "@/lib/tenant";
+import { appUrl, route } from "@/lib/http";
 
-export async function POST(req: NextRequest) {
+export const POST = route(async (req: Request) => {
   const ctx = await requireTenantContext();
   requireRole(ctx, "OWNER");
 
@@ -12,8 +13,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "No Stripe customer on file yet" }, { status: 400 });
   }
 
-  const origin = req.headers.get("origin") ?? "http://localhost:3000";
-  const session = await createBillingPortalSession(org.stripeCustomerId, `${origin}/settings`);
+  const session = await createBillingPortalSession(org.stripeCustomerId, `${appUrl(req)}/settings`);
 
   return NextResponse.json({ url: session.url });
-}
+});
